@@ -1,0 +1,21 @@
+# Dépendances
+node_modules/
+
+# Build
+client/dist/
+
+# Base de données locale (régénérée par le script d'init)
+server/data/
+
+# Environnement / secrets
+.env
+.env.*
+!.env.example
+
+# Logs & OS / IDE
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

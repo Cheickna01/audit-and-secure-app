@@ -5,11 +5,12 @@
   "description": "API Express du mini-site de gestion d'école",
   "main": "src/index.js",
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.13"
   },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/index.js",
-    "dev": "node --disable-warning=ExperimentalWarning --watch src/index.js"
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/index.js",
+    "db:init": "node --disable-warning=ExperimentalWarning src/db/init.js"
   },
   "dependencies": {
     "express": "^4.22.3"

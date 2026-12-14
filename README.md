@@ -2,6 +2,8 @@
 
 Mini-site de gestion d'école (connexion, rôles élève/enseignant, classes, élèves, consultation et saisie de notes), réalisé dans le cadre d'un TP d'audit de sécurité.
 
+> ⚠️ **Version volontairement vulnérable.** L'API contient les 3 failles ci-dessous, signalées par des commentaires `VULNÉRABLE` dans le code. Elle n'écoute que sur `127.0.0.1` : ne pas la mettre en ligne et ne pas y saisir de vraies données.
+
 ## Périmètre de l'audit
 
 | # | Faille | Correction attendue |
@@ -18,7 +20,7 @@ Mini-site de gestion d'école (connexion, rôles élève/enseignant, classes, é
 
 ## Prérequis
 
-- Node.js **22.5 ou plus**
+- Node.js **22.13 ou plus**
 
 ## Installation
 
@@ -26,6 +28,26 @@ Mini-site de gestion d'école (connexion, rôles élève/enseignant, classes, é
 cd server && npm install
 cd ../client && npm install
 ```
+
+## Base de données
+
+```bash
+cd server
+npm run db:init
+```
+
+Crée `server/data/ecole.db` et y ajoute les données de test si la base est vide. Pour repartir de zéro, arrêter l'API, supprimer ce fichier, puis relancer la commande.
+
+Comptes de test (fictifs, usage local uniquement) :
+
+| Rôle | Identifiant | Mot de passe | Classe |
+|------|-------------|--------------|--------|
+| Enseignant | `prof.diallo` | `prof123` | 3e A |
+| Enseignant | `prof.martin` | `prof123` | 3e B |
+| Élève | `alice` | `eleve123` | 3e A |
+| Élève | `bob` | `eleve123` | 3e A |
+| Élève | `chloe` | `eleve123` | 3e B |
+| Élève | `david` | `eleve123` | 3e B |
 
 ## Lancement (2 terminaux)
 
@@ -42,6 +64,23 @@ npm run dev
 Ouvrir http://localhost:5173 : la page affiche « État de l'API : ok ».
 Le serveur Vite redirige les appels `/api` vers l'API Express.
 
+## Routes de l'API
+
+Toutes les routes demandent d'être connecté, sauf `/api/health`, `/api/login` et `/api/logout`.
+
+| Méthode | Route | Rôle |
+|---------|-------|------|
+| GET | `/api/health` | Vérifie que l'API répond |
+| POST | `/api/login` | Connexion (`username`, `password`) |
+| POST | `/api/logout` | Déconnexion |
+| GET | `/api/me` | Utilisateur connecté |
+| GET | `/api/classes` | Liste des classes |
+| GET | `/api/students?search=` | Liste et recherche des élèves |
+| GET | `/api/students/:id/grades` | Notes d'un élève |
+| POST | `/api/students/:id/grades` | Ajoute une note (`subject`, `value`, `comment`) |
+| PUT | `/api/grades/:id` | Modifie une note |
+| GET | `/api/students/:id/report` | Bulletin imprimable (HTML) |
+
 ## Structure
 
 ```
@@ -56,5 +95,16 @@ gestion-ecole/
     ├── .env.example
     └── src/
         ├── app.js       # Configuration Express et routes
-        └── index.js     # Démarrage du serveur
+        ├── index.js     # Démarrage du serveur
+        ├── middleware/
+        │   └── auth.js        # Sessions et vérification de connexion
+        ├── routes/
+        │   ├── auth.js        # Connexion, déconnexion
+        │   └── school.js      # Classes, élèves, notes, bulletin
+        ├── db/
+        │   ├── schema.sql     # Tables
+        │   ├── connection.js  # Connexion SQLite
+        │   └── init.js        # Création des tables + données de test
+        └── utils/
+            └── password.js    # Hachage des mots de passe (scrypt)
 ```

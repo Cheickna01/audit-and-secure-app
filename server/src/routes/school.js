@@ -1,6 +1,6 @@
 const express = require('express');
 const db = require('../db/connection');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireTeacher } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -14,6 +14,11 @@ function checkGrade({ subject, value, comment = '' }) {
   return null;
 }
 
+// Un enseignant accède à tout élève ; un élève, uniquement à lui-même.
+function canReadStudent(req) {
+  return req.user.role === 'teacher' || req.user.student_id === Number(req.params.id);
+}
+
 router.get('/classes', (req, res) => {
   res.json(db.prepare(
     `SELECT c.id, c.name, u.full_name AS teacher
@@ -23,8 +28,8 @@ router.get('/classes', (req, res) => {
 });
 
 // Liste des élèves, avec recherche par nom : /api/students?search=ali
-// VULNÉRABLE (faille 1 - contrôle d'accès) : le rôle n'est pas vérifié
-router.get('/students', (req, res) => {
+// Faille 1 corrigée : réservée aux enseignants
+router.get('/students', requireTeacher, (req, res) => {
   const search = req.query.search || '';
 
   // VULNÉRABLE (faille 2 - injection SQL) : search est concaténé dans la requête
@@ -37,8 +42,11 @@ router.get('/students', (req, res) => {
   ).all());
 });
 
-// VULNÉRABLE (faille 1 - contrôle d'accès) : un élève peut lire les notes d'un autre
+// Faille 1 corrigée : un élève ne lit que ses propres notes
 router.get('/students/:id/grades', (req, res) => {
+  if (!canReadStudent(req)) {
+    return res.status(403).json({ error: 'Accès à ces notes refusé' });
+  }
   // VULNÉRABLE (faille 2 - injection SQL) : id est concaténé dans la requête
   res.json(db.prepare(
     `SELECT id, subject, value, comment, created_at
@@ -46,8 +54,8 @@ router.get('/students/:id/grades', (req, res) => {
   ).all());
 });
 
-// VULNÉRABLE (faille 1 - contrôle d'accès) : un élève peut créer une note
-router.post('/students/:id/grades', (req, res) => {
+// Faille 1 corrigée : seul un enseignant crée une note
+router.post('/students/:id/grades', requireTeacher, (req, res) => {
   const error = checkGrade(req.body);
   if (error) return res.status(400).json({ error });
   const { subject, value, comment = '' } = req.body;
@@ -60,9 +68,9 @@ router.post('/students/:id/grades', (req, res) => {
   res.status(201).json({ id: result.lastInsertRowid });
 });
 
-// VULNÉRABLE (faille 1 - contrôle d'accès) : un élève peut modifier une note
-router.put('/grades/:id', (req, res) => {
-  const error = checkGrade(req.body); 
+// Faille 1 corrigée : seul un enseignant modifie une note
+router.put('/grades/:id', requireTeacher, (req, res) => {
+  const error = checkGrade(req.body);
   if (error) return res.status(400).json({ error });
   const { subject, value, comment = '' } = req.body;
 
@@ -76,8 +84,11 @@ router.put('/grades/:id', (req, res) => {
 });
 
 // Bulletin imprimable, en HTML
-// VULNÉRABLE (faille 1 - contrôle d'accès) : un élève peut ouvrir le bulletin d'un autre
+// Faille 1 corrigée : un élève n'ouvre que son propre bulletin
 router.get('/students/:id/report', (req, res) => {
+  if (!canReadStudent(req)) {
+    return res.status(403).json({ error: 'Accès à ce bulletin refusé' });
+  }
   // VULNÉRABLE (faille 2 - injection SQL) : id est concaténé dans les requêtes
   const student = db.prepare(
     `SELECT u.full_name, c.name AS class_name

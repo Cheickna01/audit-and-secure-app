@@ -39,4 +39,12 @@ function requireAuth(req, res, next) {
   next();
 }
 
-module.exports = { openSession, closeSession, requireAuth };
+// À placer après requireAuth : réserve la route aux enseignants
+function requireTeacher(req, res, next) {
+  if (req.user.role !== 'teacher') {
+    return res.status(403).json({ error: 'Action réservée aux enseignants' });
+  }
+  next();
+}
+
+module.exports = { openSession, closeSession, requireAuth, requireTeacher };

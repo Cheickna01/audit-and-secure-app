@@ -11,10 +11,10 @@ router.post('/login', (req, res) => {
     return res.status(400).json({ error: 'Identifiant et mot de passe requis' });
   }
 
-  // VULNÉRABLE (faille 2 - injection SQL) : username est concaténé dans la requête
+  // Faille 2 corrigée : username passé comme paramètre (?), jamais concaténé
   const user = db.prepare(
-    `SELECT id, password_hash, role, full_name FROM users WHERE username = '${username}'`
-  ).get();
+    'SELECT id, password_hash, role, full_name FROM users WHERE username = ?'
+  ).get(username);
 
   if (!user || !verifyPassword(password, user.password_hash)) {
     return res.status(401).json({ error: 'Identifiants incorrects' });

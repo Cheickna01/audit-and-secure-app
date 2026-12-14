@@ -32,14 +32,14 @@ router.get('/classes', (req, res) => {
 router.get('/students', requireTeacher, (req, res) => {
   const search = req.query.search || '';
 
-  // VULNÉRABLE (faille 2 - injection SQL) : search est concaténé dans la requête
+  // Faille 2 corrigée : le motif de recherche est passé comme paramètre (?)
   res.json(db.prepare(
     `SELECT s.id, u.full_name, c.name AS class_name
      FROM students s
      JOIN users u ON u.id = s.user_id
      JOIN classes c ON c.id = s.class_id
-     WHERE u.full_name LIKE '%${search}%'`
-  ).all());
+     WHERE u.full_name LIKE ?`
+  ).all(`%${search}%`));
 });
 
 // Faille 1 corrigée : un élève ne lit que ses propres notes
@@ -47,11 +47,11 @@ router.get('/students/:id/grades', (req, res) => {
   if (!canReadStudent(req)) {
     return res.status(403).json({ error: 'Accès à ces notes refusé' });
   }
-  // VULNÉRABLE (faille 2 - injection SQL) : id est concaténé dans la requête
+  // Faille 2 corrigée : l'identifiant est passé comme paramètre (?)
   res.json(db.prepare(
     `SELECT id, subject, value, comment, created_at
-     FROM grades WHERE student_id = ${req.params.id}`
-  ).all());
+     FROM grades WHERE student_id = ?`
+  ).all(req.params.id));
 });
 
 // Faille 1 corrigée : seul un enseignant crée une note
@@ -60,11 +60,11 @@ router.post('/students/:id/grades', requireTeacher, (req, res) => {
   if (error) return res.status(400).json({ error });
   const { subject, value, comment = '' } = req.body;
 
-  // VULNÉRABLE (faille 2 - injection SQL) : les valeurs sont concaténées
+  // Faille 2 corrigée : toutes les valeurs sont passées comme paramètres (?)
   const result = db.prepare(
     `INSERT INTO grades (student_id, teacher_id, subject, value, comment)
-     VALUES (${req.params.id}, ${req.user.id}, '${subject}', ${value}, '${comment}')`
-  ).run();
+     VALUES (?, ?, ?, ?, ?)`
+  ).run(req.params.id, req.user.id, subject, value, comment);
   res.status(201).json({ id: result.lastInsertRowid });
 });
 
@@ -74,11 +74,11 @@ router.put('/grades/:id', requireTeacher, (req, res) => {
   if (error) return res.status(400).json({ error });
   const { subject, value, comment = '' } = req.body;
 
-  // VULNÉRABLE (faille 2 - injection SQL) : les valeurs sont concaténées
+  // Faille 2 corrigée : toutes les valeurs sont passées comme paramètres (?)
   const result = db.prepare(
-    `UPDATE grades SET subject = '${subject}', value = ${value}, comment = '${comment}'
-     WHERE id = ${req.params.id}`
-  ).run();
+    `UPDATE grades SET subject = ?, value = ?, comment = ?
+     WHERE id = ?`
+  ).run(subject, value, comment, req.params.id);
   if (result.changes === 0) return res.status(404).json({ error: 'Note introuvable' });
   res.json({ updated: result.changes });
 });
@@ -89,19 +89,19 @@ router.get('/students/:id/report', (req, res) => {
   if (!canReadStudent(req)) {
     return res.status(403).json({ error: 'Accès à ce bulletin refusé' });
   }
-  // VULNÉRABLE (faille 2 - injection SQL) : id est concaténé dans les requêtes
+  // Faille 2 corrigée : l'identifiant est passé comme paramètre (?)
   const student = db.prepare(
     `SELECT u.full_name, c.name AS class_name
      FROM students s
      JOIN users u ON u.id = s.user_id
      JOIN classes c ON c.id = s.class_id
-     WHERE s.id = ${req.params.id}`
-  ).get();
+     WHERE s.id = ?`
+  ).get(req.params.id);
   if (!student) return res.status(404).json({ error: 'Élève introuvable' });
 
   const grades = db.prepare(
-    `SELECT subject, value, comment FROM grades WHERE student_id = ${req.params.id}`
-  ).all();
+    'SELECT subject, value, comment FROM grades WHERE student_id = ?'
+  ).all(req.params.id);
 
   // VULNÉRABLE (faille 3 - XSS) : les données sont insérées dans le HTML sans échappement
   const rows = grades

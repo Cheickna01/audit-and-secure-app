@@ -62,7 +62,7 @@ router.post('/students/:id/grades', (req, res) => {
 
 // VULNÉRABLE (faille 1 - contrôle d'accès) : un élève peut modifier une note
 router.put('/grades/:id', (req, res) => {
-  const error = checkGrade(req.body);
+  const error = checkGrade(req.body); 
   if (error) return res.status(400).json({ error });
   const { subject, value, comment = '' } = req.body;
 

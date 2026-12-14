@@ -2,7 +2,7 @@
 
 Mini-site de gestion d'école (connexion, rôles élève/enseignant, classes, élèves, consultation et saisie de notes), réalisé dans le cadre d'un TP d'audit de sécurité.
 
-> ⚠️ **Version volontairement vulnérable.** L'API contient les 3 failles ci-dessous, signalées par des commentaires `VULNÉRABLE` dans le code. Elle n'écoute que sur `127.0.0.1` : ne pas la mettre en ligne et ne pas y saisir de vraies données.
+> ⚠️ **Version volontairement vulnérable.** L'API contient les 3 failles ci-dessous, signalées par des commentaires `VULNÉRABLE` dans le code. Elle n'écoute que sur `localhost` : ne pas la mettre en ligne et ne pas y saisir de vraies données.
 
 ## Périmètre de l'audit
 
@@ -52,7 +52,7 @@ Comptes de test (fictifs, usage local uniquement) :
 ## Lancement (2 terminaux)
 
 ```bash
-# Terminal 1 — API sur http://localhost:3000
+# Terminal 1 — API sur http://localhost:4001
 cd server
 npm run dev
 
@@ -61,7 +61,8 @@ cd client
 npm run dev
 ```
 
-Ouvrir http://localhost:5173 : la page affiche « État de l'API : ok ».
+Ouvrir http://localhost:5173 et se connecter avec un compte de test.
+Si le port de l'API change dans `server/src/index.js`, le changer aussi dans `client/vite.config.js`.
 Le serveur Vite redirige les appels `/api` vers l'API Express.
 
 ## Routes de l'API
@@ -90,7 +91,15 @@ gestion-ecole/
 │   ├── vite.config.js
 │   └── src/
 │       ├── main.jsx
-│       └── App.jsx
+│       ├── App.jsx            # Session et choix de l'espace
+│       ├── api.js             # Appels à l'API
+│       ├── styles.css
+│       └── components/
+│           ├── Login.jsx
+│           ├── StudentSpace.jsx   # Notes et bulletin de l'élève
+│           ├── TeacherSpace.jsx   # Élèves, saisie et modification
+│           ├── GradesTable.jsx
+│           └── GradeForm.jsx
 └── server/              # API Express
     ├── .env.example
     └── src/

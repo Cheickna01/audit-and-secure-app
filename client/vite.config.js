@@ -7,7 +7,7 @@ export default defineConfig({
     port: 5173,
     // Les appels /api sont redirigés vers le serveur Express
     proxy: {
-      '/api': 'http://127.0.0.1:3000',
+      '/api': 'http://localhost:4001',
     },
   },
 });

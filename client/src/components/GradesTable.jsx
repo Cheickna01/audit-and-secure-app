@@ -18,8 +18,8 @@ export default function GradesTable({ grades, onEdit }) {
             <tr key={grade.id}>
               <td>{grade.subject}</td>
               <td className="value">{grade.value.toLocaleString('fr-FR')} / 20</td>
-              {/* VULNÉRABLE (faille 3 - XSS) : le commentaire est interprété comme du HTML */}
-              <td dangerouslySetInnerHTML={{ __html: grade.comment }} />
+              {/* Faille 3 corrigée : React affiche le commentaire comme du texte (échappé) */}
+              <td>{grade.comment}</td>
               {onEdit && (
                 <td>
                   <button type="button" className="secondary" onClick={() => onEdit(grade)}>

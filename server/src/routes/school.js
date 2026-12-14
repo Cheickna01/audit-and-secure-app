@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db/connection');
 const { requireAuth, requireTeacher } = require('../middleware/auth');
+const { escapeHtml } = require('../utils/escapeHtml');
 
 const router = express.Router();
 
@@ -103,16 +104,16 @@ router.get('/students/:id/report', (req, res) => {
     'SELECT subject, value, comment FROM grades WHERE student_id = ?'
   ).all(req.params.id);
 
-  // VULNÉRABLE (faille 3 - XSS) : les données sont insérées dans le HTML sans échappement
+  // Faille 3 corrigée : chaque donnée est échappée avant d'être insérée dans le HTML
   const rows = grades
-    .map((g) => `<tr><td>${g.subject}</td><td>${g.value}/20</td><td>${g.comment}</td></tr>`)
+    .map((g) => `<tr><td>${escapeHtml(g.subject)}</td><td>${escapeHtml(g.value)}/20</td><td>${escapeHtml(g.comment)}</td></tr>`)
     .join('\n');
 
   res.send(`<!DOCTYPE html>
 <html lang="fr">
 <head><meta charset="UTF-8"><title>Bulletin</title></head>
 <body>
-<h1>Bulletin de ${student.full_name} (${student.class_name})</h1>
+<h1>Bulletin de ${escapeHtml(student.full_name)} (${escapeHtml(student.class_name)})</h1>
 <table border="1" cellpadding="6">
 <tr><th>Matière</th><th>Note</th><th>Commentaire</th></tr>
 ${rows}

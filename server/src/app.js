@@ -1,6 +1,7 @@
 const express = require('express');
 const authRoutes = require('./routes/auth');
 const schoolRoutes = require('./routes/school');
+const adminRoutes = require('./routes/admin');
 
 const app = express();
 
@@ -13,6 +14,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api', authRoutes);
 app.use('/api', schoolRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Route API inconnue
 app.use('/api', (req, res) => {

@@ -212,4 +212,166 @@ describe('Tests de sécurité — Audit & sécurisation', () => {
       assert.doesNotMatch(source, /dangerouslySetInnerHTML/);
     });
   });
+
+  describe('Inscription et rôle administrateur', () => {
+    it('un élève ou un enseignant ne peut pas accéder aux routes admin (403)', async () => {
+      const studentRes = await api('/api/admin/overview', { cookie: studentCookie });
+      assert.equal(studentRes.status, 403);
+
+      const teacherRes = await api('/api/admin/registrations', { cookie: teacherCookie });
+      assert.equal(teacherRes.status, 403);
+    });
+
+    it('un administrateur peut consulter la vue globale et valider/rejeter une inscription', async () => {
+      const adminCookie = await loginAs('admin', 'admin123');
+
+      const overviewRes = await api('/api/admin/overview', { cookie: adminCookie });
+      assert.equal(overviewRes.status, 200);
+      assert.ok(overviewRes.json?.stats?.students >= 4);
+      assert.ok(Array.isArray(overviewRes.json?.teachers));
+
+      const uniqueSuffix = Date.now();
+      const pendingUsername = `test.eleve.${uniqueSuffix}`;
+      const teacherUsername = `test.prof.${uniqueSuffix}`;
+      const rejectUsername = `test.reject.${uniqueSuffix}`;
+      const createdClassName = `ClasseTest-${uniqueSuffix}`;
+      let createdClassId = null;
+
+      try {
+        // L'admin crée une classe sans professeur
+        const createClassRes = await api('/api/admin/classes', {
+          method: 'POST',
+          cookie: adminCookie,
+          body: { name: createdClassName },
+        });
+        assert.equal(createClassRes.status, 201);
+        createdClassId = createClassRes.json.id;
+
+        const unassignedRes = await api('/api/public/classes?unassigned=true');
+        assert.equal(unassignedRes.status, 200);
+        assert.ok(unassignedRes.json.some((c) => c.id === createdClassId));
+
+        // Un professeur ne peut pas choisir une classe déjà attribuée (ex. id = 1)
+        const regTeacherAssigned = await api('/api/register', {
+          method: 'POST',
+          body: {
+            username: teacherUsername,
+            password: 'password123',
+            fullName: 'Prof Test',
+            role: 'teacher',
+            classId: 1,
+          },
+        });
+        assert.equal(regTeacherAssigned.status, 400);
+
+        const regStudent = await api('/api/register', {
+          method: 'POST',
+          body: {
+            username: pendingUsername,
+            password: 'password123',
+            fullName: 'Élève Test',
+            role: 'student',
+            classId: 1,
+          },
+        });
+        assert.equal(regStudent.status, 201);
+
+        const regTeacher = await api('/api/register', {
+          method: 'POST',
+          body: {
+            username: teacherUsername,
+            password: 'password123',
+            fullName: 'Prof Test',
+            role: 'teacher',
+            classId: createdClassId,
+          },
+        });
+        assert.equal(regTeacher.status, 201);
+
+        const regReject = await api('/api/register', {
+          method: 'POST',
+          body: {
+            username: rejectUsername,
+            password: 'password123',
+            fullName: 'Prof Rejeté',
+            role: 'teacher',
+            classId: createdClassId,
+          },
+        });
+        assert.equal(regReject.status, 201);
+
+        // Tant que non validé, impossible de se connecter
+        const loginBefore = await api('/api/login', {
+          method: 'POST',
+          body: { username: pendingUsername, password: 'password123' },
+        });
+        assert.equal(loginBefore.status, 401);
+
+        const listRes = await api('/api/admin/registrations', { cookie: adminCookie });
+        assert.equal(listRes.status, 200);
+
+        const studentReq = listRes.json.find((r) => r.username === pendingUsername);
+        const teacherReq = listRes.json.find((r) => r.username === teacherUsername);
+        const rejectReq = listRes.json.find((r) => r.username === rejectUsername);
+        assert.ok(studentReq && teacherReq && rejectReq);
+
+        const approveStudentRes = await api(`/api/admin/registrations/${studentReq.id}/approve`, {
+          method: 'POST',
+          cookie: adminCookie,
+        });
+        assert.equal(approveStudentRes.status, 200);
+
+        const approveTeacherRes = await api(`/api/admin/registrations/${teacherReq.id}/approve`, {
+          method: 'POST',
+          cookie: adminCookie,
+        });
+        assert.equal(approveTeacherRes.status, 200);
+
+        const rejectRes = await api(`/api/admin/registrations/${rejectReq.id}/reject`, {
+          method: 'POST',
+          cookie: adminCookie,
+        });
+        assert.equal(rejectRes.status, 200);
+
+        // L'élève validé peut maintenant se connecter
+        const loginAfter = await api('/api/login', {
+          method: 'POST',
+          body: { username: pendingUsername, password: 'password123' },
+        });
+        assert.equal(loginAfter.status, 200);
+        assert.equal(loginAfter.json?.role, 'student');
+
+        // La classe créée n'est plus sans professeur
+        const unassignedAfter = await api('/api/public/classes?unassigned=true');
+        assert.equal(unassignedAfter.status, 200);
+        assert.ok(!unassignedAfter.json.some((c) => c.id === createdClassId));
+
+        // L'admin ne peut pas modifier/créer une note (réservé aux enseignants)
+        const adminCreateGrade = await api('/api/students/1/grades', {
+          method: 'POST',
+          cookie: adminCookie,
+          body: { subject: 'Test', value: 15, comment: '' },
+        });
+        assert.equal(adminCreateGrade.status, 403);
+      } finally {
+        db.prepare('DELETE FROM registration_requests WHERE username IN (?, ?, ?)').run(
+          pendingUsername,
+          teacherUsername,
+          rejectUsername
+        );
+        if (createdClassId) {
+          db.prepare('DELETE FROM classes WHERE id = ?').run(createdClassId);
+        }
+        const createdStudentUser = db.prepare('SELECT id FROM users WHERE username = ?').get(pendingUsername);
+        if (createdStudentUser) {
+          db.prepare('DELETE FROM students WHERE user_id = ?').run(createdStudentUser.id);
+          db.prepare('DELETE FROM users WHERE id = ?').run(createdStudentUser.id);
+        }
+        const createdTeacherUser = db.prepare('SELECT id FROM users WHERE username = ?').get(teacherUsername);
+        if (createdTeacherUser) {
+          db.prepare('DELETE FROM users WHERE id = ?').run(createdTeacherUser.id);
+        }
+      }
+    });
+  });
 });

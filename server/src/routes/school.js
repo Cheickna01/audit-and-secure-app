@@ -14,6 +14,15 @@ function checkGrade({ subject, value, comment = '' }) {
   return null;
 }
 
+// Un enseignant ou un administrateur accède à tout élève ; un élève, uniquement à lui-même.
+function canReadStudent(req) {
+  return (
+    req.user.role === 'teacher' ||
+    req.user.role === 'admin' ||
+    req.user.student_id === Number(req.params.id)
+  );
+}
+
 router.get('/classes', (req, res) => {
   res.json(db.prepare(
     `SELECT c.id, c.name, u.full_name AS teacher

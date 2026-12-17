@@ -1,0 +1,66 @@
+name: CI & Sécurité
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: API (Node 22 + SQLite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Audit des dépendances (sécurité)
+        run: npm audit --audit-level=high
+
+      - name: Initialiser la base SQLite
+        run: npm run db:init
+
+      - name: Lancer les tests automatisés (si présents)
+        run: npm test --if-present
+
+  client:
+    name: Front React (Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: client/package-lock.json
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Audit des dépendances (sécurité)
+        run: npm audit --audit-level=high
+
+      - name: Vérifier le build de production
+        run: npm run build

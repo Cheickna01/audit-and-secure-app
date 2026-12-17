@@ -54,6 +54,8 @@ function seed() {
       insertGrade.run(studentId, teacherId, subject, value, comment);
     }
   }
+
+  insertUser.run('admin', hashPassword('admin123'), 'admin', 'Administrateur');
 }
 
 db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));

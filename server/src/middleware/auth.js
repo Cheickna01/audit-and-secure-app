@@ -47,4 +47,12 @@ function requireTeacher(req, res, next) {
   next();
 }
 
-module.exports = { openSession, closeSession, requireAuth, requireTeacher };
+// À placer après requireAuth : réserve la route à l'administrateur
+function requireAdmin(req, res, next) {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Action réservée à l’administrateur' });
+  }
+  next();
+}
+
+module.exports = { openSession, closeSession, requireAuth, requireTeacher, requireAdmin };

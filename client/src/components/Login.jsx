@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { login } from '../api.js';
 
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, onSwitchToRegister }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -41,6 +41,12 @@ export default function Login({ onLogin }) {
       </label>
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit">Se connecter</button>
+      <p className="muted">
+        Pas encore de compte ?{' '}
+        <button type="button" className="link" onClick={onSwitchToRegister}>
+          Créer un compte
+        </button>
+      </p>
     </form>
   );
 }

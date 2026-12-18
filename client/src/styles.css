@@ -21,6 +21,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
 .loading { padding: 24px; }
 .muted { color: var(--muted); font-weight: normal; font-size: 0.9rem; }
 .error { color: var(--danger); margin: 0; }
+.success { color: #1c6b3c; margin: 0; }
 
 .topbar {
   display: flex; flex-wrap: wrap; gap: 8px 16px;
@@ -41,6 +42,11 @@ input, select, button { font: inherit; padding: 8px 10px; border-radius: 6px; }
 input, select { width: 100%; border: 1px solid #8a99a5; background: #fff; color: inherit; }
 button { border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
 button.secondary { background: #fff; color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.link {
+  display: inline; width: auto; padding: 0; border: 0; background: none;
+  color: var(--accent); text-decoration: underline; cursor: pointer; font-size: inherit;
+}
 :focus-visible { outline: 3px solid #f0a830; outline-offset: 1px; }
 
 .teacher { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -63,6 +69,23 @@ th { font-size: 0.85rem; color: var(--muted); }
 .fields { display: grid; grid-template-columns: 1fr 140px; gap: 12px; }
 .wide { grid-column: 1 / -1; }
 .actions { display: flex; gap: 8px; }
+
+.admin { display: flex; flex-direction: column; gap: 16px; }
+.stats { display: flex; flex-wrap: wrap; gap: 12px; }
+.stat {
+  display: flex; flex-direction: column; gap: 2px; min-width: 120px;
+  padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+}
+.stat-value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.requests { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.requests li {
+  display: flex; flex-wrap: wrap; gap: 8px 16px;
+  justify-content: space-between; align-items: center;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px;
+}
+.requests.muted li { border-style: dashed; }
+details summary { cursor: pointer; color: var(--accent); }
 
 @media (max-width: 760px) {
   .teacher { grid-template-columns: minmax(0, 1fr); }

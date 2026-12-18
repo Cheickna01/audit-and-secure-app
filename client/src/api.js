@@ -24,3 +24,15 @@ export const getGrades = (studentId) => request('GET', `/students/${studentId}/g
 export const createGrade = (studentId, grade) => request('POST', `/students/${studentId}/grades`, grade);
 export const updateGrade = (gradeId, grade) => request('PUT', `/grades/${gradeId}`, grade);
 export const reportUrl = (studentId) => `/api/students/${studentId}/report`;
+
+// Inscription (demande en attente de validation par l'administrateur)
+export const register = (data) => request('POST', '/register', data);
+export const getPublicClasses = (unassignedOnly) =>
+  request('GET', `/public/classes${unassignedOnly ? '?unassigned=true' : ''}`);
+
+// Administration
+export const getAdminOverview = () => request('GET', '/admin/overview');
+export const getRegistrations = () => request('GET', '/admin/registrations');
+export const approveRegistration = (id) => request('POST', `/admin/registrations/${id}/approve`);
+export const rejectRegistration = (id) => request('POST', `/admin/registrations/${id}/reject`);
+export const createClass = (data) => request('POST', '/admin/classes', data);

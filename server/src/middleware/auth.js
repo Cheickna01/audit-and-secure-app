@@ -15,7 +15,7 @@ function readToken(req) {
 function openSession(res, userId) {
   const token = crypto.randomBytes(32).toString('hex');
   sessions.set(token, userId);
-  res.cookie(COOKIE_NAME, token, { httpOnly: true, sameSite: 'lax' });
+  res.cookie(COOKIE_NAME, token, { sameSite: 'lax' });
 }
 
 function closeSession(req, res) {
